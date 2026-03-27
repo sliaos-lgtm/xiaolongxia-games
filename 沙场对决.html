@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>⚔️ 沙场对决 - 小游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2c1810 0%, #4a2c2a 100%);
+            overflow: hidden;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+            color: white;
+        }
+        
+        .game-title {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 200, 0, 0.8);
+            color: #ffd700;
+        }
+        
+        .game-desc {
+            font-size: 24px;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+        
+        .game-btn {
+            background: linear-gradient(135deg, #d4af37 0%, #ff8c00 100%);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(255, 140, 0, 0.5);
+            transition: transform 0.3s;
+        }
+        
+        .game-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .game-btn:active {
+            transform: scale(0.95);
+        }
+        
+        canvas {
+            display: block;
+            touch-action: none;
+        }
+        
+        .warrior-count {
+            font-size: 20px;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">⚔️ 沙场对决</h1>
+        <p class="game-desc">指尖冲突，决战沙场！</p>
+        <div class="warrior-count">已有 98,540 名战士参战</div>
+        <div class="game-btn" onclick="startGame()">进入沙场</div>
+    </div>
+    
+    <script>
+        // 全局变量
+        let score = 0;
+        let gameRunning = false;
+        let player;
+        let enemies = [];
+        let allies = [];
+        let canvas;
+        let ctx;
+        let particles = [];
+        
+        function startGame() {
+            document.querySelector('.game-container').innerHTML = '<canvas id="gameCanvas"></canvas>';
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            player = {
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                radius: 25,
+                color: '#ffd700',
+                health: 100,
+                attackPower: 10,
+                speed: 5
+            };
+            
+            enemies = [];
+            allies = [];
+            particles = [];
+            
+            // 初始化敌人
+            for (let i = 0; i < 8; i++) {
+                createEnemy();
+            }
+            
+            // 初始化友军
+            for (let i = 0; i < 3; i++) {
+                createAlly();
+            }
+            
+            gameRunning = true;
+            score = 0;
+            
+            document.addEventListener('mousemove', handleMouse);
+            document.addEventListener('touchmove', handleTouch, { passive: false });
+            document.addEventListener('click', attack);
+            document.addEventListener('touchstart', attack, { passive: false });
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function createEnemy() {
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+            
+            switch(side) {
+                case 0: x = Math.random() * canvas.width; y = -30; break;
+                case 1: x = canvas.width + 30; y = Math.random() * canvas.height; break;
+                case 2: x = Math.random() * canvas.width; y = canvas.height + 30; break;
+                case 3: x = -30; y = Math.random() * canvas.height; break;
+            }
+            
+            const enemy = {
+                x: x,
+                y: y,
+                radius: Math.random() * 15 + 15,
+                color: `hsl(${Math.random() * 60}, 70%, 50%)`,
+                health: 50 + Math.random() * 50,
+                speed: Math.random() * 2 + 1,
+                type: 'enemy'
+            };
+            enemies.push(enemy);
+        }
+        
+        function createAlly() {
+            const ally = {
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: 20,
+                color: '#4CAF50',
+                health: 80,
+                speed: 2,
+                type: 'ally'
+            };
+            allies.push(ally);
+        }
+        
+        function createParticle(x, y, color) {
+            for (let i = 0; i < 5; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    radius: Math.random() * 5 + 2,
+                    color: color,
+                    life: 30
+                });
+            }
+        }
+        
+        function attack(e) {
+            if (!gameRunning) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const attackX = (e.clientX || e.touches[0].clientX) - rect.left;
+            const attackY = (e.clientY || e.touches[0].clientY) - rect.top;
+            
+            // 攻击范围内的敌人
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const enemy = enemies[i];
+                const dist = Math.hypot(attackX - enemy.x, attackY - enemy.y);
+                
+                if (dist < 60) {
+                    enemy.health -= player.attackPower;
+                    createParticle(enemy.x, enemy.y, enemy.color);
+                    
+                    if (enemy.health <= 0) {
+                        enemies.splice(i, 1);
+                        score += 100;
+                        
+                        // 随机生成新敌人
+                        if (Math.random() > 0.5) {
+                            createEnemy();
+                        }
+                    }
+                }
+            }
+        }
+        
+        function handleTouch(e) {
+            if (!gameRunning) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            player.x = touch.clientX;
+            player.y = touch.clientY;
+        }
+        
+        function handleMouse(e) {
+            if (!gameRunning) return;
+            player.x = e.clientX;
+            player.y = e.clientY;
+        }
+        
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制沙场背景
+            const gradient = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 0, canvas.width/2, canvas.height/2, canvas.width);
+            gradient.addColorStop(0, '#3d2817');
+            gradient.addColorStop(1, '#1a0f0a');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制网格
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.1)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // 更新和绘制友军
+            for (let i = allies.length - 1; i >= 0; i--) {
+                const ally = allies[i];
+                
+                // 友军跟随玩家
+                const angle = Math.atan2(player.y - ally.y, player.x - ally.x);
+                ally.x += Math.cos(angle) * ally.speed;
+                ally.y += Math.sin(angle) * ally.speed;
+                
+                // 绘制友军
+                ctx.beginPath();
+                ctx.arc(ally.x, ally.y, ally.radius, 0, Math.PI * 2);
+                ctx.fillStyle = ally.color;
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 血条
+                ctx.fillStyle = '#333';
+                ctx.fillRect(ally.x - 20, ally.y - ally.radius - 10, 40, 5);
+                ctx.fillStyle = '#4CAF50';
+                ctx.fillRect(ally.x - 20, ally.y - ally.radius - 10, (ally.health / 80) * 40, 5);
+            }
+            
+            // 更新和绘制敌人
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const enemy = enemies[i];
+                
+                // 敌人追踪玩家
+                const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+                enemy.x += Math.cos(angle) * enemy.speed;
+                enemy.y += Math.sin(angle) * enemy.speed;
+                
+                // 绘制敌人
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+                ctx.fillStyle = enemy.color;
+                ctx.fill();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 血条
+                ctx.fillStyle = '#333';
+                ctx.fillRect(enemy.x - 20, enemy.y - enemy.radius - 10, 40, 5);
+                ctx.fillStyle = '#ff4444';
+                ctx.fillRect(enemy.x - 20, enemy.y - enemy.radius - 10, (enemy.health / 100) * 40, 5);
+                
+                // 碰撞检测
+                const dist = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+                if (dist < player.radius + enemy.radius) {
+                    player.health -= 1;
+                    if (player.health <= 0) {
+                        gameOver();
+                        return;
+                    }
+                }
+            }
+            
+            // 更新和绘制粒子
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / 30;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+            
+            // 绘制玩家
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            const playerGradient = ctx.createRadialGradient(player.x, player.y, 0, player.x, player.y, player.radius);
+            playerGradient.addColorStop(0, '#ffd700');
+            playerGradient.addColorStop(1, '#ff8c00');
+            ctx.fillStyle = playerGradient;
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 绘制玩家血条
+            ctx.fillStyle = '#333';
+            ctx.fillRect(player.x - 30, player.y - player.radius - 15, 60, 8);
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(player.x - 30, player.y - player.radius - 15, (player.health / 100) * 60, 8);
+            
+            // 绘制UI
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 24px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText(`⭐ 分数: ${score}`, 20, 40);
+            ctx.fillText(`❤️ 生命: ${Math.floor(player.health)}`, 20, 70);
+            ctx.fillText(`⚔️ 敌人: ${enemies.length}`, 20, 100);
+            ctx.fillText(`🛡️ 友军: ${allies.length}`, 20, 130);
+            
+            // 随机添加敌人
+            if (Math.random() > 0.98 && enemies.length < 15) {
+                createEnemy();
+            }
+            
+            // 随机添加友军
+            if (Math.random() > 0.995 && allies.length < 6) {
+                createAlly();
+            }
+            
+            score++;
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            
+            document.removeEventListener('mousemove', handleMouse);
+            document.removeEventListener('touchmove', handleTouch);
+            document.removeEventListener('click', attack);
+            
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#ffd700';
+            ctx.font = 'bold 56px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚔️ 战败！', canvas.width/2, canvas.height/2 - 80);
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 36px Arial';
+            ctx.fillText(`最终分数: ${score}`, canvas.width/2, canvas.height/2);
+            
+            ctx.font = '24px Arial';
+            ctx.fillText(`消灭敌人: ${Math.floor(score / 100)} 个`, canvas.width/2, canvas.height/2 + 50);
+            
+            ctx.fillStyle = '#ffd700';
+            ctx.font = '28px Arial';
+            ctx.fillText('点击重新开始', canvas.width/2, canvas.height/2 + 100);
+            
+            canvas.addEventListener('click', restartGame, { once: true });
+        }
+        
+        function restartGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🌍 国家吞并 - 策略游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #1a1a2a;
+            overflow: hidden;
+            user-select: none;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+            color: white;
+        }
+        
+        .game-title {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 200, 0, 0.8);
+            color: #ffd700;
+        }
+        
+        .game-desc {
+            font-size: 24px;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+        
+        .game-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
+            transition: transform 0.3s;
+        }
+        
+        .game-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        canvas {
+            display: block;
+            touch-action: none;
+        }
+        
+        .tips {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            max-width: 600px;
+            text-align: left;
+        }
+        
+        .tips h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        
+        .tips p {
+            margin: 8px 0;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="game-title">🌍 国家吞并</h1>
+        <p class="game-desc">征服世界，统一天下！</p>
+        <div class="game-btn" onclick="startGame()">开始征服</div>
+        
+        <div class="tips">
+            <h3>📜 游戏说明</h3>
+            <p>🎯 点击选择你的国家（金色边框）</p>
+            <p>⚔️ 点击敌对国家发动攻击</p>
+            <p>💪 面积越大，兵力生成越快</p>
+            <p>🏰 吞并国家后，获得其领土和军队</p>
+            <p>🤖 AI国家会自动攻击扩张</p>
+            <p>🏆 统一整个地图即可获胜</p>
+        </div>
+    </div>
+    
+    <script>
+        let canvas;
+        let ctx;
+        let gameRunning = false;
+        let countries = [];
+        let selectedCountry = null;
+        let playerCountry = null;
+        let gameState = 'playing';
+        let lastTime = 0;
+        let attackAnimation = null;
+        
+        const COUNTRY_COLORS = [
+            '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
+            '#1abc9c', '#e67e22', '#95a5a6', '#d35400', '#8e44ad'
+        ];
+        
+        const COUNTRY_NAMES = [
+            '帝国', '王国', '联邦', '共和国', '联盟',
+            '公国', '酋长国', '苏丹国', '大公国', '共和国'
+        ];
+        
+        function startGame() {
+            document.querySelector('.game-container').innerHTML = '<canvas id="gameCanvas"></canvas>';
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas.getContext('2d');
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            countries = [];
+            selectedCountry = null;
+            gameState = 'playing';
+            lastTime = Date.now();
+            
+            createCountries();
+            
+            playerCountry = countries[Math.floor(Math.random() * countries.length)];
+            playerCountry.isPlayer = true;
+            playerCountry.name = '轩哥的国家';
+            playerCountry.color = '#ffd700';
+            
+            gameRunning = true;
+            
+            canvas.addEventListener('click', handleClick);
+            canvas.addEventListener('touchstart', handleTouch, { passive: false });
+            
+            gameLoop();
+        }
+        
+        function createCountries() {
+            const numCountries = Math.min(10, Math.max(6, Math.floor((canvas.width * canvas.height) / 50000)));
+            
+            for (let i = 0; i < numCountries; i++) {
+                let valid = false;
+                let attempts = 0;
+                let country;
+                
+                while (!valid && attempts < 100) {
+                    const width = Math.random() * 100 + 80;
+                    const height = Math.random() * 80 + 60;
+                    
+                    country = {
+                        x: Math.random() * (canvas.width - width - 100) + 50,
+                        y: Math.random() * (canvas.height - height - 100) + 50,
+                        width: width,
+                        height: height,
+                        color: COUNTRY_COLORS[i % COUNTRY_COLORS.length],
+                        name: COUNTRY_NAMES[i % COUNTRY_NAMES.length] + (i + 1),
+                        army: Math.floor(Math.random() * 30) + 20,
+                        isPlayer: false,
+                        conquered: false,
+                        lastAIAction: Date.now(),
+                        aiAggression: Math.random() * 8000 + 6000 // AI攻击间隔6-14秒
+                    };
+                    
+                    valid = true;
+                    for (let other of countries) {
+                        if (isOverlapping(country, other)) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    
+                    attempts++;
+                }
+                
+                if (valid) {
+                    countries.push(country);
+                }
+            }
+        }
+        
+        function isOverlapping(c1, c2) {
+            const padding = 30;
+            return !(c1.x + c1.width + padding < c2.x || 
+                     c2.x + c2.width + padding < c1.x || 
+                     c1.y + c1.height + padding < c2.y || 
+                     c2.y + c2.height + padding < c1.y);
+        }
+        
+        function getArea(country) {
+            return country.width * country.height;
+        }
+        
+        function generateArmy(country, deltaTime) {
+            // 根据面积大小按比例生成兵力
+            // 面积越大，生成越快
+            const area = getArea(country);
+            const generateRate = area / 5000; // 每5000像素每秒生成1个兵力
+            const newArmy = generateRate * (deltaTime / 1000);
+            country.army += newArmy;
+        }
+        
+        function updateAI(country, currentTime) {
+            if (country.isPlayer || country.conquered) return;
+            
+            // AI决策：随机攻击其他国家（大幅降低攻击频率和侵略性）
+            if (currentTime - country.lastAIAction > country.aiAggression) {
+                // 找到可攻击的目标（只攻击比自己弱很多的国家）
+                const targets = countries.filter(c => 
+                    !c.conquered && c !== country && c.army < country.army * 0.6
+                );
+                
+                // AI只有30%概率发动攻击
+                if (targets.length > 0 && country.army > 30 && Math.random() > 0.7) {
+                    // 随机选择一个目标
+                    const target = targets[Math.floor(Math.random() * targets.length)];
+                    
+                    // 发动攻击
+                    const attackPower = country.army * (Math.random() * 0.2 + 0.75);
+                    const defendPower = target.army * (Math.random() * 0.2 + 0.9);
+                    
+                    if (attackPower > defendPower) {
+                        // AI获胜
+                        country.army += Math.floor(target.army * 0.4);
+                        country.width += target.width * 0.15;
+                        country.height += target.height * 0.15;
+                        
+                        country.x = Math.min(country.x, target.x - 10);
+                        country.y = Math.min(country.y, target.y - 10);
+                        country.width += 20;
+                        country.height += 20;
+                        
+                        target.conquered = true;
+                        target.conqueredBy = country;
+                    } else {
+                        // AI失败
+                        country.army = Math.floor(country.army * 0.85);
+                    }
+                }
+                
+                country.lastAIAction = currentTime;
+                country.aiAggression = Math.random() * 10000 + 8000; // AI攻击间隔8-18秒
+            }
+        }
+        
+        function handleClick(e) {
+            if (!gameRunning || gameState !== 'playing') return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            processClick(x, y);
+        }
+        
+        function handleTouch(e) {
+            if (!gameRunning || gameState !== 'playing') return;
+            e.preventDefault();
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.touches[0].clientX - rect.left;
+            const y = e.touches[0].clientY - rect.top;
+            
+            processClick(x, y);
+        }
+        
+        function processClick(x, y) {
+            let clickedCountry = null;
+            for (let country of countries) {
+                if (!country.conquered && 
+                    x >= country.x && x <= country.x + country.width &&
+                    y >= country.y && y <= country.y + country.height) {
+                    clickedCountry = country;
+                    break;
+                }
+            }
+            
+            if (!clickedCountry) return;
+            
+            if (clickedCountry.isPlayer) {
+                selectedCountry = clickedCountry;
+            }
+            else if (selectedCountry && selectedCountry.isPlayer && !clickedCountry.isPlayer) {
+                attack(selectedCountry, clickedCountry);
+            }
+        }
+        
+        function attack(attacker, defender) {
+            const attackPower = attacker.army * (Math.random() * 0.3 + 0.85);
+            const defendPower = defender.army * (Math.random() * 0.3 + 0.75);
+            
+            // 创建攻击动画
+            attackAnimation = {
+                from: { x: attacker.x + attacker.width/2, y: attacker.y + attacker.height/2 },
+                to: { x: defender.x + defender.width/2, y: defender.y + defender.height/2 },
+                progress: 0,
+                attacker: attacker,
+                defender: defender,
+                result: attackPower > defendPower
+            };
+            
+            setTimeout(() => {
+                if (attackPower > defendPower) {
+                    attacker.army += Math.floor(defender.army * 0.6);
+                    attacker.width += defender.width * 0.3;
+                    attacker.height += defender.height * 0.3;
+                    
+                    attacker.x = Math.min(attacker.x, defender.x - 20);
+                    attacker.y = Math.min(attacker.y, defender.y - 20);
+                    attacker.width += 40;
+                    attacker.height += 40;
+                    
+                    defender.conquered = true;
+                    defender.conqueredBy = attacker;
+                    
+                    const remainingCountries = countries.filter(c => !c.conquered && !c.isPlayer);
+                    if (remainingCountries.length <= 1) {
+                        gameState = 'won';
+                    }
+                } else {
+                    attacker.army = Math.floor(attacker.army * 0.7);
+                    
+                    if (attacker.army <= 5) {
+                        gameState = 'lost';
+                    }
+                }
+                
+                attackAnimation = null;
+            }, 500);
+            
+            selectedCountry = null;
+        }
+        
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            const currentTime = Date.now();
+            const deltaTime = currentTime - lastTime;
+            lastTime = currentTime;
+            
+            // 更新兵力生成
+            for (let country of countries) {
+                if (!country.conquered) {
+                    generateArmy(country, deltaTime);
+                }
+            }
+            
+            // 更新AI决策
+            for (let country of countries) {
+                updateAI(country, currentTime);
+            }
+            
+            // 清空画布
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制地图网格
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // 绘制所有国家
+            for (let country of countries) {
+                if (country.conquered) continue;
+                
+                // 绘制国家领土
+                ctx.fillStyle = country.color;
+                ctx.fillRect(country.x, country.y, country.width, country.height);
+                
+                // 绘制边框
+                ctx.strokeStyle = country.isPlayer ? '#ffd700' : 
+                                  (selectedCountry === country ? '#fff' : 'rgba(0, 0, 0, 0.3)');
+                ctx.lineWidth = country.isPlayer ? 4 : (selectedCountry === country ? 3 : 2);
+                ctx.strokeRect(country.x, country.y, country.width, country.height);
+                
+                // 绘制国家名称
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(country.name, country.x + country.width/2, country.y + country.height/2 - 20);
+                
+                // 绘制军队数量
+                ctx.font = 'bold 18px Arial';
+                ctx.fillText(`⚔️ ${Math.floor(country.army)}`, country.x + country.width/2, country.y + country.height/2 + 5);
+                
+                // 绘制兵力生成速率
+                const area = getArea(country);
+                const rate = (area / 5000).toFixed(1);
+                ctx.font = '12px Arial';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.fillText(`+${rate}/s`, country.x + country.width/2, country.y + country.height/2 + 25);
+                
+                // 绘制玩家标记
+                if (country.isPlayer) {
+                    ctx.fillStyle = '#ffd700';
+                    ctx.font = 'bold 12px Arial';
+                    ctx.fillText('👑 你的国家', country.x + country.width/2, country.y - 10);
+                }
+            }
+            
+            // 绘制攻击动画
+            if (attackAnimation) {
+                attackAnimation.progress += 0.05;
+                const progress = Math.min(attackAnimation.progress, 1);
+                
+                const x = attackAnimation.from.x + (attackAnimation.to.x - attackAnimation.from.x) * progress;
+                const y = attackAnimation.from.y + (attackAnimation.to.y - attackAnimation.from.y) * progress;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, 10, 0, Math.PI * 2);
+                ctx.fillStyle = attackAnimation.result ? '#ffd700' : '#e74c3c';
+                ctx.fill();
+            }
+            
+            // 绘制UI
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 20px Arial';
+            ctx.textAlign = 'left';
+            
+            const remaining = countries.filter(c => !c.conquered && !c.isPlayer).length;
+            ctx.fillText(`🌍 剩余国家: ${remaining}`, 20, 40);
+            ctx.fillText(`⚔️ 你的军队: ${Math.floor(playerCountry.army)}`, 20, 70);
+            
+            const area = getArea(playerCountry);
+            const rate = (area / 5000).toFixed(1);
+            ctx.fillText(`📈 兵力生成: +${rate}/s`, 20, 100);
+            
+            // 绘制提示
+            ctx.font = '16px Arial';
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.textAlign = 'center';
+            if (!selectedCountry) {
+                ctx.fillText('点击你的国家选中，然后点击敌国发动攻击', canvas.width/2, canvas.height - 40);
+            } else {
+                ctx.fillText('点击敌对国家发动攻击！', canvas.width/2, canvas.height - 40);
+            }
+            
+            // 游戏结束画面
+            if (gameState === 'won') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#ffd700';
+                ctx.font = 'bold 64px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('🏆 胜利！', canvas.width/2, canvas.height/2 - 50);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 32px Arial';
+                ctx.fillText('你已统一天下！', canvas.width/2, canvas.height/2 + 20);
+                ctx.fillText('点击重新开始', canvas.width/2, canvas.height/2 + 80);
+                
+                canvas.addEventListener('click', () => location.reload(), { once: true });
+                gameRunning = false;
+            } else if (gameState === 'lost') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#e74c3c';
+                ctx.font = 'bold 64px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('💀 失败！', canvas.width/2, canvas.height/2 - 50);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 32px Arial';
+                ctx.fillText('你的国家已被消灭', canvas.width/2, canvas.height/2 + 20);
+                ctx.fillText('点击重新开始', canvas.width/2, canvas.height/2 + 80);
+                
+                canvas.addEventListener('click', () => location.reload(), { once: true });
+                gameRunning = false;
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>

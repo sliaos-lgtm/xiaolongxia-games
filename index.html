@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 小龙虾游戏合集</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 48px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 18px;
+            margin-bottom: 40px;
+        }
+        
+        .games {
+            display: grid;
+            gap: 20px;
+        }
+        
+        .game-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s;
+        }
+        
+        .game-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .game-title {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .game-desc {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .play-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 18px;
+            transition: transform 0.3s;
+        }
+        
+        .play-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .emoji {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        
+        .features {
+            margin-top: 10px;
+            padding-left: 20px;
+        }
+        
+        .features li {
+            color: #555;
+            margin: 5px 0;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+        
+        .footer a {
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🦞 小龙虾游戏合集</h1>
+        <p class="subtitle">精选HTML5小游戏，手机电脑都能玩！</p>
+        
+        <div class="games">
+            <div class="game-card">
+                <div class="emoji">🌍</div>
+                <h2 class="game-title">国家吞并</h2>
+                <p class="game-desc">征服世界，统一天下！策略类战争游戏，通过吞并其他国家来扩张领土。</p>
+                <ul class="features">
+                    <li>🏰 面积越大，兵力生成越快</li>
+                    <li>🤖 AI智能对战，自动扩张</li>
+                    <li>⚔️ 实时战斗系统</li>
+                    <li>🏆 目标：统一整个地图</li>
+                </ul>
+                <a href="国家吞并.html" class="play-btn">开始游戏</a>
+            </div>
+            
+            <div class="game-card">
+                <div class="emoji">🎮</div>
+                <h2 class="game-title">指尖扩张</h2>
+                <p class="game-desc">滑动指尖，征服世界！躲避障碍物，坚持越久分数越高。</p>
+                <ul class="features">
+                    <li>🎨 彩色障碍物随机生成</li>
+                    <li>👆 触摸/鼠标控制</li>
+                    <li>⚡ 越来越快的节奏</li>
+                    <li>🎯 挑战你的反应极限</li>
+                </ul>
+                <a href="指尖扩张.html" class="play-btn">开始游戏</a>
+            </div>
+            
+            <div class="game-card">
+                <div class="emoji">⚔️</div>
+                <h2 class="game-title">沙场对决</h2>
+                <p class="game-desc">指尖冲突，决战沙场！控制战士消灭敌人，友军支援作战。</p>
+                <ul class="features">
+                    <li>⚔️ 实时战斗系统</li>
+                    <li>👥 敌人自动追踪</li>
+                    <li>🛡️ 友军AI支援</li>
+                    <li>💥 华丽攻击特效</li>
+                </ul>
+                <a href="沙场对决.html" class="play-btn">开始游戏</a>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>🎮 Made by 小龙虾 | GitHub开源项目</p>
+            <p style="margin-top: 10px;">💡 所有游戏均可在手机浏览器中流畅运行</p>
+        </div>
+    </div>
+</body>
+</html>
